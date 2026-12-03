@@ -29,6 +29,8 @@ class Source:
         return self._reader.position if self._reader else self._done
 
     def messages(self):
+        if os.path.getsize(self.path) == 0:
+            raise ValueError('empty file')
         if self.kind == 'mcap':
             yield from self._mcap()
         else:
@@ -157,9 +159,13 @@ def read_metadata(path):
     if m:
         out['files'] = [ln.split('-', 1)[1].strip().strip('"\'')
                         for ln in m.group(1).splitlines() if ln.strip()]
-    for tm in re.finditer(r'name:\s*(\S+)\s*\n(?:.*\n){0,12}?\s*message_count:\s*(\d+)', text):
-        out['counts'].setdefault(tm.group(1).strip('"\''), int(tm.group(2)))
-    m = re.search(r'^\s*message_count:\s*(\d+)', text, re.M)
+    # one block per topic, however many QoS lines it has (Jazzy writes a lot of them)
+    for block in re.split(r'\n\s*-\s*topic_metadata:', text)[1:]:
+        name = re.search(r'^\s*name:\s*(\S+)', block, re.M)
+        count = re.search(r'^\s*message_count:\s*(\d+)', block, re.M)
+        if name and count:
+            out['counts'].setdefault(name.group(1).strip('"\''), int(count.group(1)))
+    m = re.search(r'^  message_count:\s*(\d+)', text, re.M)
     if m:
         out['message_count'] = int(m.group(1))
     m = re.search(r'storage_identifier:\s*(\S+)', text)

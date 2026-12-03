@@ -65,7 +65,8 @@ class Recording:
         self.topics = {}
         self.tf = {}                # child -> {'parents': {p: count}, 'times': array, 'static'}
         self.files = []             # per file: path, ended, first, last, count, problems
-        self.backwards = []         # (time_ns, jump_s) where log time went back
+        self.backwards = []         # (elapsed_s, jump_s) where log time went back
+        self.first_seen = None
         self.defs = {}
 
     def add_file(self, source, tick=None):
@@ -80,13 +81,17 @@ class Recording:
                 if d is not None:
                     acc.header = _definition_starts_with_header(d)
             acc.times.append(t)
+            if self.first_seen is None:
+                self.first_seen = t
             acc.bytes += len(data)
             count += 1
-            if first is None:
+            if first is None or t < first:
                 first = t
-            last = t
+            if last is None or t > last:
+                last = t
             if hi is not None and t < hi - 1_000_000_000:
-                self.backwards.append((t, (hi - t) / NS))
+                # elapsed recording time before the jump, and how far back it went
+                self.backwards.append(((hi - self.first_seen) / NS, (hi - t) / NS))
                 hi = t
             elif hi is None or t > hi:
                 hi = t

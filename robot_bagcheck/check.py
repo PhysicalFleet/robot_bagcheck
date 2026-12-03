@@ -138,7 +138,7 @@ def check_bag(bag, topic_filter=None, progress=None):
         if start else None,
         'messages': sum(t['count'] for t in topics), 'topics': topics,
         'tf': tf, 'silences': silences, 'holes': holes,
-        'backwards': [{'at_s': (t - start) / NS, 'jump_s': j} for t, j in rec.backwards],
+        'backwards': [{'at_s': at, 'jump_s': j} for at, j in rec.backwards],
         'metadata': bag.metadata, 'missing_files': bag.missing_files(), 'errors': errors,
         'has_metadata': bag.metadata is not None,
         'directory': os.path.isdir(bag.path),

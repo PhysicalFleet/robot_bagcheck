@@ -104,10 +104,27 @@ def test_tf_two_parents_and_missing_static(tmp_path):
 
 
 def test_system_clock_jump_back(tmp_path):
-    msgs = healthy(seconds=10)
+    msgs = healthy(seconds=40)
     msgs = [(n, t - 60 * NS if t > T0 + 5 * NS else t, d) for n, t, d in msgs]
     r = one(write_mcap(tmp_path / 'j.mcap', TOPICS, msgs))
-    assert any(t.startswith('The system clock jumped back') for t in titles(r, 'problem'))
+    assert 'The system clock jumped back 60.0 s at 0:05' in titles(r, 'problem')
+    assert 59 < r['duration_s'] < 61          # earliest to latest message
+    imu = {t['topic']: t for t in r['topics']}['/imu']
+    assert imu['hz'] < 100
+    assert not any(t.startswith('Nothing was recorded') for t in titles(r))
+
+
+def test_jazzy_metadata_counts():
+    from robot_bagcheck.bags import read_metadata
+    m = read_metadata(os.path.join(ROOT, 'tests', 'fixtures', 'jazzy_metadata.yaml'))
+    assert m['counts']['/imu'] == 1453 and m['counts']['/never'] == 0
+    assert m['message_count'] == 3144 and m['files'] == ['clean_mcap_0.mcap']
+
+
+def test_empty_db3_is_reported_as_empty(tmp_path):
+    (tmp_path / 'x.db3').write_bytes(b'')
+    r = one(tmp_path / 'x.db3')
+    assert titles(r) == ['x.db3 is empty (0 bytes)']
 
 
 def test_split_directory_with_full_disk(tmp_path):
