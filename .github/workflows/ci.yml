@@ -15,10 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ['3.8', '3.12', '3.13']
-        exclude:
-          - os: macos-latest
-            python: '3.8'
+        python: ['3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +23,16 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install pytest ruff zstandard lz4
       - run: ruff check --select E,F,W,B --line-length 100 robot_bagcheck tests
+      - run: python -m pytest -q
+
+  python38:
+    name: Python 3.8 (oldest supported)
+    runs-on: ubuntu-latest
+    container: python:3.8-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pytest zstandard lz4
       - run: python -m pytest -q
 
   ros:
