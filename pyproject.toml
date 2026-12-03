@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-bagcheck"
+version = "0.1.0"
+description = "Check ROS 2 recordings (rosbag2 MCAP / sqlite3) for cut-off files, gaps, dropped rates, clock and TF problems. No ROS needed."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.8"
+authors = [{name = "PhysicalFleet", email = "opensource@physicalfleet.io"}]
+keywords = ["ros2", "rosbag2", "mcap", "rosbag", "robotics", "data-quality", "lerobot"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+zstd = ["zstandard"]
+lz4 = ["lz4"]
+all = ["zstandard", "lz4"]
+
+[project.urls]
+Homepage = "https://github.com/PhysicalFleet/robot_bagcheck"
+Issues = "https://github.com/PhysicalFleet/robot_bagcheck/issues"
+
+[project.scripts]
+robot-bagcheck = "robot_bagcheck.cli:main"
+
+[project.entry-points."ros2cli.command"]
+bagcheck = "robot_bagcheck.ros2cli_ext:BagcheckCommand"
+
+[tool.setuptools]
+packages = ["robot_bagcheck"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

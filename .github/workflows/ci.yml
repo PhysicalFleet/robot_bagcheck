@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.8', '3.12', '3.13']
+        exclude:
+          - os: macos-latest
+            python: '3.8'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pytest ruff zstandard lz4
+      - run: ruff check --select E,F,W,B --line-length 100 robot_bagcheck tests
+      - run: python -m pytest -q
+
+  ros:
+    name: Checks real rosbag2 recordings / ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    container: ros:${{ matrix.distro }}-ros-core
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [humble, jazzy]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update
+          apt-get install -y ros-$ROS_DISTRO-rosbag2 ros-$ROS_DISTRO-rosbag2-storage-mcap \
+            ros-$ROS_DISTRO-sensor-msgs ros-$ROS_DISTRO-tf2-msgs
+      - name: Record clean, sqlite3 and killed bags, then check them
+        run: |
+          source /opt/ros/$ROS_DISTRO/setup.bash
+          tests/ros/record_and_check.sh
