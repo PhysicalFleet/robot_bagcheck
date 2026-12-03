@@ -270,10 +270,13 @@ def findings(r):
                                                                    _t(b['at_s'])),
                'Message times go backwards, so playback order and time-based tools break. '
                'Typical on boards without a real-time clock (Raspberry Pi) when NTP corrects '
-               'the time during a recording.',
+               'the time during a recording. Gaps and silences are not checked in this '
+               'recording, because its times are not continuous.',
                'Wait for time sync before recording (timedatectl show -p NTPSynchronized) or '
                'add a battery-backed RTC.'))
-    big = [s for s in r['silences'] if s['duration_s'] >= 2.0 and not s['missing_files']]
+    jumped = bool(r['backwards'])    # gaps and silences are artefacts of the jump then
+    big = [s for s in r['silences'] if s['duration_s'] >= 2.0 and not s['missing_files']
+           and not jumped]
     first = [s for s in big if s['at_s'] < 3]
     for s in first:
         add(_f(INFO, 'Nothing was recorded from %s to %s' % (_t(s['at_s']),
@@ -309,7 +312,7 @@ def findings(r):
         if t['count'] == 0:
             continue
         name = t['topic']
-        if t['gaps']:
+        if t['gaps'] and not jumped:
             g = sorted(t['gaps'], key=lambda g: -g['duration_s'])
             missing = sum(x['missing'] for x in t['gaps'])
             add(_f(WARN, '%s has %d gap%s (longest %s at %s)' % (
@@ -323,12 +326,12 @@ def findings(r):
         t['drops'] = [d for d in t['drops'] if not any(
             _overlap(d['at_s'] - 5, d['duration_s'] + 10, g['at_s'], g['duration_s']) > 0
             for g in t['gaps'])]
-        if t['drops']:
+        if t['drops'] and not jumped:
             d = max(t['drops'], key=lambda d: d['duration_s'])
             add(_f(INFO, '%s ran slow for %s at %s' % (name, _dur(d['duration_s']),
                                                       _t(d['at_s'])),
                    '%.3g Hz instead of %.3g Hz.' % (d['rate'], t['nominal_hz']), '', [name]))
-        if t['periodic'] and dur > 30:
+        if t['periodic'] and dur > 30 and not jumped:
             late = t['first_s']
             early = dur - t['last_s']
             if late > max(5.0, 0.05 * dur):
