@@ -5,6 +5,7 @@
 import html
 import json
 import os
+import re
 import sys
 
 from .check import _dur, _size, _t, INFO, PROBLEM, WARN
@@ -212,6 +213,11 @@ footer{margin-top:40px;color:var(--dim);font-size:12px}a{color:var(--bar)}
 """
 
 
+def _md(text):
+    """Escape for HTML and turn `code` spans into <code>."""
+    return re.sub(r'`([^`]+)`', r'<code>\1</code>', html.escape(text))
+
+
 def _svg_timeline(t, dur):
     bins = t['bins']
     n = len(bins)
@@ -247,9 +253,11 @@ def html_page(results, version=''):
             b.append('<h2>Findings</h2>')
             for f in r['findings']:
                 b.append('<div class="f %s"><b>%s %s</b>%s%s</div>' % (
-                    f['level'], ICONS[f['level']], e(f['title']),
-                    ('<p>%s</p>' % e(f['detail'])) if f['detail'] else '',
-                    ('<p>fix: <code>%s</code></p>' % e(f['fix'])) if f['fix'] else ''))
+                    f['level'], ICONS[f['level']], _md(f['title']),
+                    ('<p>%s</p>' % _md(f['detail'])) if f['detail'] else '',
+                    ('<p>fix: %s</p>' % (_md(f['fix']) if '`' in f['fix'] else
+                                         '<code>%s</code>' % e(f['fix'])))
+                    if f['fix'] else ''))
         if r['topics']:
             b.append('<h2>Topics</h2><div class="scroll"><table><tr><th>Topic</th><th>Type</th>'
                      '<th>Messages</th><th>Rate</th><th>Size</th><th>Timeline</th></tr>')
